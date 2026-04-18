@@ -1,0 +1,47 @@
+# Supervised Fine-Tuning (Instruction Tuning)
+
+model:
+  checkpoint_path: "./checkpoints/small/best.pt"
+  architecture: "llama"
+
+training:
+  batch_size: 4
+  gradient_accumulation_steps: 4
+  num_epochs: 3
+  learning_rate: 2e-5
+  min_learning_rate: 1e-6
+  weight_decay: 0.01
+  warmup_steps: 100
+  max_grad_norm: 1.0
+  
+  mixed_precision: true
+  compile_model: false
+  
+  checkpoint_dir: "./checkpoints/sft"
+  save_every: 500
+  eval_every: 250
+  log_every: 5
+  
+  use_wandb: true
+  wandb_project: "llm-real"
+  wandb_run_name: "sft-instruction"
+
+sft:
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target_modules: ["q_proj", "v_proj", "k_proj", "o_proj"]
+
+data:
+  datasets:
+    - "ultrachat"
+    - "openhermes"
+    - "alpaca"
+  max_seq_len: 2048
+  batch_size: 4
+  num_workers: 4
+  mask_prompt: true  # Only train on completions
+
+device: "cuda"
+seed: 42

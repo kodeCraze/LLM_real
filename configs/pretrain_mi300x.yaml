@@ -1,0 +1,64 @@
+# MI300X Single GPU Optimized Configuration
+# 192 GB VRAM - Can train larger models with bigger batches
+
+model:
+  architecture: "llama"
+  vocab_size: 32000
+  d_model: 1536        # 1B parameter model
+  n_layers: 24
+  n_heads: 24
+  n_kv_heads: 6      # GQA ratio 4:1
+  d_ff: 4096         # SwiGLU hidden dim
+  max_seq_len: 8192  # Longer context with 192GB VRAM
+  dropout: 0.0
+  attention_dropout: 0.0
+  norm_eps: 1e-5
+  use_bias: false
+
+training:
+  # Large batch size for MI300X 192GB VRAM
+  batch_size: 16
+  gradient_accumulation_steps: 2
+  effective_batch_size: 32
+  
+  num_epochs: 1
+  learning_rate: 3e-4
+  min_learning_rate: 1e-5
+  weight_decay: 0.1
+  warmup_steps: 2000
+  max_grad_norm: 1.0
+  
+  # Optimization - plenty of memory on MI300X
+  mixed_precision: true
+  compile_model: true
+  gradient_checkpointing: false  # Disable - we have 192GB!
+  
+  # Checkpointing
+  checkpoint_dir: "./checkpoints/mi300x"
+  save_every: 2000
+  eval_every: 1000
+  log_every: 10
+  
+  # Logging
+  use_wandb: true
+  wandb_project: "llm-real-mi300x"
+  wandb_run_name: "1b-single-gpu"
+
+data:
+  datasets:
+    - name: "fineweb"
+      weight: 0.8
+    - name: "slimpajama"
+      weight: 0.2
+  max_seq_len: 8192  # Long context
+  batch_size: 16
+  num_workers: 8
+  streaming: true
+  max_samples: 10000000  # 10M samples
+
+device: "cuda"
+seed: 42
+
+# MI300X specific optimizations
+# Can increase batch size further if needed
+# monitor with: watch -n 1 rocm-smi

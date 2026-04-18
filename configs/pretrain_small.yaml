@@ -1,0 +1,53 @@
+# Small model - 350M parameters (research experiments)
+
+model:
+  architecture: "llama"
+  vocab_size: 32000
+  d_model: 1024
+  n_layers: 24
+  n_heads: 16
+  n_kv_heads: 4
+  d_ff: 2764
+  max_seq_len: 4096
+  dropout: 0.0
+  attention_dropout: 0.0
+  norm_eps: 1e-5
+  use_bias: false
+
+training:
+  batch_size: 8
+  gradient_accumulation_steps: 8
+  num_epochs: 1
+  learning_rate: 4e-4
+  min_learning_rate: 1e-5
+  weight_decay: 0.1
+  warmup_steps: 2000
+  max_grad_norm: 1.0
+  
+  mixed_precision: true
+  compile_model: true
+  gradient_checkpointing: true
+  
+  checkpoint_dir: "./checkpoints/small"
+  save_every: 2000
+  eval_every: 1000
+  log_every: 10
+  
+  use_wandb: true
+  wandb_project: "llm-real"
+  wandb_run_name: "small-pretrain"
+
+data:
+  datasets:
+    - name: "fineweb"
+      weight: 0.7
+    - name: "slimpajama"
+      weight: 0.3
+  max_seq_len: 4096
+  batch_size: 8
+  num_workers: 8
+  streaming: true
+  max_samples: 5000000
+
+device: "cuda"
+seed: 42

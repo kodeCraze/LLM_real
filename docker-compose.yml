@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  llm-api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./checkpoints:/app/checkpoints
+      - ./tokenizer_cache:/app/tokenizer_cache
+      - ./logs:/app/logs
+    # ROCm GPU access (single MI300X)
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+      - render
+    security_opt:
+      - seccomp:unconfined
+    cap_add:
+      - SYS_PTRACE
+    environment:
+      - MODEL_PATH=/app/checkpoints/best.pt
+      - TOKENIZER_PATH=/app/tokenizer_cache/default_tokenizer.pkl
+      - DEVICE=cuda
+      - PORT=8000
+      - HOST=0.0.0.0
+      # MI300X specific settings
+      - HSA_OVERRIDE_GFX_VERSION=11.0.0
+      - PYTORCH_ROCM_ARCH=gfx1100
+    networks:
+      - llm-network
+
+  ui:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./ui/frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - llm-api
+    networks:
+      - llm-network
+
+networks:
+  llm-network:
+    driver: bridge
